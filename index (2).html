@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Snow Animals — Arctic Adventure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#06d6a0; --green-d:#04a87c;
+    --red:#ef476f; --red-d:#c43359;
+    --amber:#ffd166; --amber-d:#f3a712;
+    --ice:#aee3f5; --ice-d:#7ec8e3;
+    --ink:#143246; --ink-soft:#3a607a;
+    --card:#ffffff; --snow:#f4fbff;
+    --shadow:0 8px 22px rgba(20,50,70,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Nunito',system-ui,sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    background:linear-gradient(180deg,#0a2a43 0%,#143a5b 100%);
+    transition:background .8s ease;
+    overflow-x:hidden;
+    user-select:none;
+  }
+  #app{max-width:760px;margin:0 auto;padding:10px 12px 26px;}
+  /* ---------- TOP HUD ---------- */
+  .hud{
+    position:sticky;top:0;z-index:40;
+    display:flex;gap:8px;align-items:center;
+    padding:8px 4px 10px;
+  }
+  .chip{
+    background:rgba(255,255,255,.92);
+    border-radius:16px;padding:6px 12px;
+    font-weight:900;font-size:15px;color:var(--ink);
+    box-shadow:var(--shadow);display:flex;align-items:center;gap:6px;
+    white-space:nowrap;
+  }
+  .chip .ic{font-size:18px;}
+  #score.bump{animation:bump .35s ease;}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+  .warmth-wrap{flex:1;background:rgba(255,255,255,.92);border-radius:16px;padding:6px 12px;box-shadow:var(--shadow);}
+  .warmth-top{display:flex;justify-content:space-between;font-weight:800;font-size:12px;color:var(--ink-soft);margin-bottom:3px;}
+  .warmth-bar{height:12px;border-radius:8px;background:#dceaf2;overflow:hidden;}
+  .warmth-fill{height:100%;width:0%;border-radius:8px;
+    background:linear-gradient(90deg,#7ec8e3,#ffd166,#ff9f43);
+    transition:width .5s cubic-bezier(.2,.8,.2,1);}
+  /* ---------- CARD ---------- */
+  .stage{
+    background:var(--card);border-radius:24px;padding:18px 16px 20px;
+    box-shadow:var(--shadow);margin-top:6px;animation:in .4s ease;
+  }
+  @keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .step-tag{display:inline-block;background:var(--ice);color:var(--ink);font-weight:900;
+    font-size:12px;letter-spacing:.5px;padding:4px 12px;border-radius:20px;margin-bottom:8px;}
+  h1{font-size:26px;margin:2px 0 4px;line-height:1.1;}
+  h2{font-size:21px;margin:2px 0 10px;line-height:1.15;}
+  .q{font-size:19px;font-weight:800;margin:4px 0 14px;line-height:1.3;}
+  .sub{color:var(--ink-soft);font-weight:700;font-size:15px;margin:0 0 12px;}
+  /* ---------- BUTTONS ---------- */
+  .btn{
+    font-family:inherit;font-weight:900;font-size:17px;border:none;cursor:pointer;
+    border-radius:16px;padding:13px 18px;color:#fff;background:var(--ice-d);
+    box-shadow:0 4px 0 #5aa8c4;transition:transform .08s, box-shadow .08s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #5aa8c4;}
+  .btn.go{background:var(--amber-d);box-shadow:0 4px 0 #c98300;}
+  .btn.go:active{box-shadow:0 1px 0 #c98300;}
+  .btn.ghost{background:#eaf4f9;color:var(--ink-soft);box-shadow:0 4px 0 #cfe4ee;}
+  .btn.ghost:active{box-shadow:0 1px 0 #cfe4ee;}
+  .center{text-align:center;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+  /* ---------- OPTIONS GRID ---------- */
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .opt{
+    font-family:inherit;font-weight:800;font-size:17px;cursor:pointer;
+    background:var(--snow);border:3px solid #d7ecf5;border-radius:16px;
+    padding:14px 10px;color:var(--ink);transition:transform .08s,border-color .12s,background .12s;
+    min-height:54px;
+  }
+  .opt:active{transform:scale(.97);}
+  .opt.correct{background:#d6fff2;border-color:var(--green);color:var(--green-d);}
+  .opt.wrong{background:#ffe1e9;border-color:var(--red);color:var(--red-d);}
+  .opt:disabled{cursor:default;opacity:.85;}
+  /* ---------- MEMORY ---------- */
+  .mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .mem{
+    aspect-ratio:1/1.05;border-radius:14px;border:none;cursor:pointer;
+    font-family:inherit;font-weight:900;font-size:15px;
+    background:linear-gradient(160deg,#7ec8e3,#5aa8c4);color:#fff;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:4px;transition:transform .14s;line-height:1.1;
+  }
+  .mem .face{display:none;}
+  .mem.up{background:var(--snow);color:var(--ink);border:3px solid var(--ice-d);}
+  .mem.up .face{display:block;}
+  .mem.up .back{display:none;}
+  .mem.matched{background:#d6fff2;border:3px solid var(--green);color:var(--green-d);
+    cursor:default;animation:pop .3s ease;}
+  @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.1)}100%{transform:scale(1)}}
+  .mem .snow{font-size:24px;}
+  /* ---------- INPUT ---------- */
+  .typebox{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;}
+  input.txt{
+    flex:1;min-width:160px;font-family:inherit;font-weight:800;font-size:20px;
+    padding:13px 14px;border:3px solid #d7ecf5;border-radius:16px;color:var(--ink);
+    background:var(--snow);outline:none;
+  }
+  input.txt:focus{border-color:var(--ice-d);}
+  .hint{color:var(--ink-soft);font-weight:700;font-size:14px;margin-top:8px;}
+  /* ---------- READING TEXT ---------- */
+  .reading{background:var(--snow);border:3px solid #d7ecf5;border-radius:18px;padding:14px 16px;line-height:1.5;font-size:17px;font-weight:600;}
+  .reading b{color:#0b6ea3;}
+  .para{margin:0 0 10px;}
+  .fold{margin-top:10px;}
+  .fold summary{cursor:pointer;font-weight:900;color:var(--ink-soft);list-style:none;
+    background:#eaf4f9;border-radius:14px;padding:10px 14px;font-size:15px;}
+  .fold summary::-webkit-details-marker{display:none;}
+  .fold[open] summary{background:var(--ice);color:var(--ink);}
+  .fold .body{padding:12px 14px;line-height:1.5;font-weight:600;font-size:16px;}
+  /* ---------- FILL GAPS ---------- */
+  .gaptext{font-size:18px;line-height:2;font-weight:700;background:var(--snow);
+    border:3px solid #d7ecf5;border-radius:18px;padding:16px;}
+  .gap{display:inline-block;min-width:78px;border-bottom:3px dashed var(--ice-d);
+    text-align:center;font-weight:900;color:var(--ink-soft);padding:0 6px;cursor:pointer;margin:0 2px;}
+  .gap.filled{border-bottom:3px solid var(--green);color:var(--green-d);background:#e8fff8;border-radius:8px;}
+  .bank{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px;}
+  .word{font-family:inherit;font-weight:900;font-size:17px;background:var(--amber);
+    border:none;border-radius:14px;padding:10px 14px;cursor:pointer;color:var(--ink);
+    box-shadow:0 3px 0 var(--amber-d);}
+  .word:active{transform:translateY(2px);box-shadow:0 1px 0 var(--amber-d);}
+  .word.used{opacity:.25;pointer-events:none;}
+  /* ---------- SENTENCE BUILDER ---------- */
+  .build{min-height:58px;background:var(--snow);border:3px dashed var(--ice-d);
+    border-radius:16px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+  .tile{font-family:inherit;font-weight:800;font-size:17px;background:#fff;border:3px solid #d7ecf5;
+    border-radius:12px;padding:9px 12px;cursor:pointer;color:var(--ink);}
+  .tile:active{transform:scale(.96);}
+  .pool{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+  .tile.used{opacity:.2;pointer-events:none;}
+  /* ---------- FEEDBACK ---------- */
+  #toast{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);
+    z-index:80;padding:16px 26px;border-radius:20px;font-weight:900;font-size:24px;color:#fff;
+    box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  #toast.ok{background:var(--green);}
+  #toast.no{background:var(--red);}
+  .review{
+    margin-top:14px;background:#fff5f7;border:3px solid var(--red);border-radius:16px;
+    padding:14px 40px 14px 16px;position:relative;font-weight:800;color:var(--red-d);font-size:16px;line-height:1.4;
+  }
+  .review .x{position:absolute;top:8px;right:10px;width:30px;height:30px;border-radius:50%;
+    border:none;background:var(--red);color:#fff;font-weight:900;font-size:18px;cursor:pointer;line-height:1;}
+  .review b{color:var(--green-d);}
+  .retry{margin-top:12px;background:#fff7e6;border:3px solid var(--amber-d);border-radius:16px;
+    padding:12px 16px;font-weight:800;color:#a06a00;font-size:16px;}
+  /* ---------- BOSS ---------- */
+  .boss-stage{text-align:center;}
+  .bosswrap{position:relative;height:150px;margin:6px 0 4px;}
+  .hpbar{height:16px;border-radius:10px;background:#e3eef4;overflow:hidden;margin:0 auto 8px;max-width:320px;border:2px solid #cfe4ee;}
+  .hpfill{height:100%;background:linear-gradient(90deg,var(--red),#ff7a99);transition:width .4s;border-radius:10px;}
+  .shake{animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+  .heal{animation:heal .4s;}
+  @keyframes heal{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+  /* ---------- INTRO / END ---------- */
+  .hero{text-align:center;padding:6px 0 0;}
+  .hero svg{filter:drop-shadow(0 8px 10px rgba(20,50,70,.2));}
+  .stars{font-size:46px;letter-spacing:6px;margin:8px 0;}
+  .big-score{font-size:40px;font-weight:900;color:var(--amber-d);}
+  .snowflakes{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden;}
+  .flake{position:absolute;top:-20px;color:#fff;opacity:.8;animation:fall linear infinite;}
+  @keyframes fall{to{transform:translateY(108vh) rotate(360deg);}}
+  @media (max-width:480px){
+    h1{font-size:22px;} .q{font-size:17px;} .opt{font-size:16px;}
+    .mem{font-size:13px;} .chip{font-size:13px;padding:6px 9px;}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.001s!important;transition-duration:.15s!important;}}
+</style>
+</head>
+<body>
+<div class="snowflakes" id="snowflakes"></div>
+<div id="app">
+  <div class="hud">
+    <div class="chip" id="score"><span class="ic">⭐</span><span id="scoreN">0</span></div>
+    <div class="warmth-wrap">
+      <div class="warmth-top"><span id="warmIcon">❄️ Холодно</span><span id="warmPct">0%</span></div>
+      <div class="warmth-bar"><div class="warmth-fill" id="warmFill"></div></div>
+    </div>
+  </div>
+  <div id="screen"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+/* ========================================================= STATE */
+let score = 0;
+let correctCount = 0;
+const TOTAL_ITEMS = 38;            // primary scorable items -> max 380 pts
+const MAX_SCORE = TOTAL_ITEMS*10;
+const screen = document.getElementById('screen');
+
+/* ========================================================= SVG ART (original characters) */
+const ART = {
+  bear: `<svg viewBox="0 0 120 110" width="120" height="110"><ellipse cx="60" cy="80" rx="46" ry="26" fill="#fff"/><circle cx="34" cy="34" r="13" fill="#fff"/><circle cx="86" cy="34" r="13" fill="#fff"/><circle cx="34" cy="34" r="6" fill="#ecf6fb"/><circle cx="86" cy="34" r="6" fill="#ecf6fb"/><circle cx="60" cy="52" r="34" fill="#fff"/><circle cx="49" cy="46" r="4.5" fill="#143246"/><circle cx="71" cy="46" r="4.5" fill="#143246"/><ellipse cx="60" cy="60" rx="14" ry="11" fill="#eef7fc"/><ellipse cx="60" cy="57" rx="6" ry="4.5" fill="#143246"/><path d="M60 61 v5 M60 66 q-6 4 -10 1 M60 66 q6 4 10 1" stroke="#143246" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`,
+  fox: `<svg viewBox="0 0 120 110" width="120" height="110"><path d="M30 22 L40 56 L18 50 Z" fill="#fff" stroke="#dcebf2" stroke-width="2"/><path d="M90 22 L80 56 L102 50 Z" fill="#fff" stroke="#dcebf2" stroke-width="2"/><path d="M33 30 L38 50 L26 47 Z" fill="#cfe6f0"/><path d="M87 30 L82 50 L94 47 Z" fill="#cfe6f0"/><path d="M60 96 C28 96 28 52 60 48 C92 52 92 96 60 96 Z" fill="#fff"/><circle cx="49" cy="60" r="4" fill="#143246"/><circle cx="71" cy="60" r="4" fill="#143246"/><path d="M60 70 l-7 6 h14 Z" fill="#143246"/><path d="M60 76 v5" stroke="#143246" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  hare: `<svg viewBox="0 0 120 120" width="118" height="118"><ellipse cx="44" cy="34" rx="9" ry="28" fill="#fff" stroke="#dcebf2" stroke-width="2"/><ellipse cx="76" cy="34" rx="9" ry="28" fill="#fff" stroke="#dcebf2" stroke-width="2"/><ellipse cx="44" cy="36" rx="4" ry="18" fill="#ffd9e3"/><ellipse cx="76" cy="36" rx="4" ry="18" fill="#ffd9e3"/><circle cx="60" cy="82" r="32" fill="#fff"/><circle cx="50" cy="78" r="4" fill="#143246"/><circle cx="70" cy="78" r="4" fill="#143246"/><ellipse cx="60" cy="88" rx="5" ry="4" fill="#ff9bb3"/><path d="M60 92 v4" stroke="#143246" stroke-width="2" stroke-linecap="round"/></svg>`,
+  kid: `<svg viewBox="0 0 120 130" width="120" height="130"><path d="M60 14 C24 14 18 56 22 70 C26 86 94 86 98 70 C102 56 96 14 60 14 Z" fill="#e8534e"/><circle cx="60" cy="64" r="34" fill="#ffe2c4"/><circle cx="48" cy="62" r="4.5" fill="#143246"/><circle cx="72" cy="62" r="4.5" fill="#143246"/><circle cx="42" cy="72" r="6" fill="#ffb3a0" opacity=".7"/><circle cx="78" cy="72" r="6" fill="#ffb3a0" opacity=".7"/><path d="M50 76 q10 9 20 0" stroke="#143246" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M60 14 C24 14 18 56 22 70 L30 70 C28 50 36 26 60 26 C84 26 92 50 90 70 L98 70 C102 56 96 14 60 14 Z" fill="#fff"/><circle cx="60" cy="14" r="9" fill="#fff"/></svg>`,
+  blizzard: function(happy){return `<svg viewBox="0 0 140 130" width="150" height="140"><g>
+    <path d="M30 80 q-18 0 -18 -16 q0 -14 16 -14 q2 -18 22 -18 q12 0 18 10 q8 -6 18 -2 q12 4 12 16 q16 0 16 14 q0 16 -18 16 Z" fill="#dfeaf1" stroke="#b9cfdc" stroke-width="2"/>
+    <circle cx="52" cy="56" r="5" fill="#143246"/><circle cx="86" cy="56" r="5" fill="#143246"/>
+    ${happy?'<path d="M50 74 q20 14 40 0" stroke="#143246" stroke-width="3.4" fill="none" stroke-linecap="round"/>'
+            :'<path d="M50 80 q20 -14 40 0" stroke="#143246" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M44 46 l12 6 M96 46 l-12 6" stroke="#143246" stroke-width="2.6" stroke-linecap="round"/>'}
+    <g fill="#9fc3d6"><text x="20" y="108" font-size="20">❄</text><text x="62" y="120" font-size="16">❄</text><text x="104" y="108" font-size="20">❄</text></g>
+  </g></svg>`;}
+};
+
+/* ========================================================= HELPERS */
+function norm(s){return (s||'').toLowerCase().trim().replace(/[.!?,;:]/g,'').replace(/\s+/g,' ').replace(/[’']/g,"'");}
+function stripArticle(s){return s.replace(/^(a|an|the)\s+/,'');}
+function matchAny(input, answers){
+  const n = norm(input);
+  const ns = stripArticle(n);
+  return answers.some(a=>{const m=norm(a);return n===m || ns===m || n===stripArticle(m) || ns===stripArticle(m);});
+}
+function addScore(){
+  score+=10; correctCount++;
+  const sN=document.getElementById('scoreN');
+  sN.textContent=score;
+  const sc=document.getElementById('score'); sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
+  updateWarmth();
+}
+function updateWarmth(){
+  const pct=Math.min(100,Math.round(correctCount/TOTAL_ITEMS*100));
+  document.getElementById('warmFill').style.width=pct+'%';
+  document.getElementById('warmPct').textContent=pct+'%';
+  const wi=document.getElementById('warmIcon');
+  if(pct<25) wi.textContent='❄️ Холодно';
+  else if(pct<55) wi.textContent='🌥️ Теплее';
+  else if(pct<85) wi.textContent='🌤️ Тепло';
+  else wi.textContent='☀️ Солнце!';
+  // background warms up
+  const t=pct/100;
+  const cold=[10,42,67], warm=[126,200,227];
+  const top=cold.map((c,i)=>Math.round(c+(warm[i]-c)*t));
+  const cold2=[20,58,91], warm2=[254,246,216];
+  const bot=cold2.map((c,i)=>Math.round(c+(warm2[i]-c)*t));
+  document.body.style.background=`linear-gradient(180deg,rgb(${top.join(',')}) 0%,rgb(${bot.join(',')}) 100%)`;
+}
+function toast(ok,msg){
+  const t=document.getElementById('toast');
+  t.className='show '+(ok?'ok':'no');
+  t.textContent=msg;
+  setTimeout(()=>{t.className=t.className.replace('show','').trim();},1100);
+}
+function celebrate(){
+  toast(true,'ВЕРНО! +10 ⭐');
+}
+
+/* ========================================================= STAGE FLOW */
+let stageIndex=0;
+const stages=[intro, stageMemory, stageVocab, stageType, stageReading, stageFillGaps, stageTrueFalse, stageSentence, stageBoss, endScreen];
+function next(){ stageIndex++; stages[stageIndex](); window.scrollTo(0,0); }
+
+/* ========================================================= 0. INTRO */
+function intro(){
+  screen.innerHTML=`<div class="stage hero">
+    <span class="step-tag">SNOW ANIMALS</span>
+    <div>${ART.kid}</div>
+    <h1>Снежное приключение!</h1>
+    <p class="sub">Помоги путешественнику пройти через Арктику.<br>Каждый верный ответ даёт <b>+10 ⭐</b> и немного тепла.</p>
+    <div class="reading" style="text-align:left;margin:8px 0 14px">
+      🐻‍❄️ Сначала выучим слова.<br>
+      📖 Потом прочитаем текст <b>Snow Animals</b>.<br>
+      ✅ В конце — задания и битва с <b>Метелью</b>!
+    </div>
+    <button class="btn go" style="font-size:20px;padding:15px 30px" onclick="next()">Начать ▶</button>
+  </div>`;
+}
+
+/* ========================================================= 1. MEMORY */
+const memPairs=[
+  ['snow','снег'],['cold','холодный'],['fur','мех'],
+  ['warm','тёплый'],['white','белый'],['brown','коричневый']
+];
+function stageMemory(){
+  let cards=[];
+  memPairs.forEach((p,i)=>{cards.push({t:p[0],id:i,en:true});cards.push({t:p[1],id:i,en:false});});
+  cards=cards.sort(()=>Math.random()-0.5);
+  screen.innerHTML=`<div class="stage">
+    <span class="step-tag">ШАГ 1 · СЛОВА</span>
+    <h2>Найди пары 🧊</h2>
+    <p class="sub">Нажми на слово и его перевод. <b>snow ↔ снег</b></p>
+    <div class="mem-grid" id="memGrid"></div>
+  </div>`;
+  const grid=document.getElementById('memGrid');
+  cards.forEach((c,idx)=>{
+    const b=document.createElement('button');
+    b.className='mem'; b.dataset.id=c.id; b.dataset.idx=idx;
+    b.innerHTML=`<span class="back snow">❄️</span><span class="face">${c.t}</span>`;
+    b.onclick=()=>flip(b,c);
+    grid.appendChild(b);
+  });
+  let open=null, lock=false, done=0;
+  function flip(b,c){
+    if(lock||b.classList.contains('matched')||b.classList.contains('up'))return;
+    b.classList.add('up');
+    if(!open){open={b,c};return;}
+    lock=true;
+    if(open.c.id===c.id && open.b!==b){
+      setTimeout(()=>{
+        open.b.classList.add('matched'); b.classList.add('matched');
+        addScore(); celebrate();
+        open=null; lock=false; done++;
+        if(done===memPairs.length) setTimeout(next,900);
+      },350);
+    }else{
+      setTimeout(()=>{open.b.classList.remove('up'); b.classList.remove('up'); open=null; lock=false;},750);
+    }
+  }
+}
+
+/* ========================================================= 2. VOCAB (multiple choice) */
+const vocabQ=[
+  {art:'bear', q:'Кто это?', a:'polar bear', opts:['polar bear','arctic fox','arctic hare','snow','fur','cold']},
+  {art:'fox', q:'Кто это?', a:'arctic fox', opts:['arctic fox','polar bear','arctic hare','warm','white','brown']},
+  {art:'hare', q:'Кто это?', a:'arctic hare', opts:['arctic hare','arctic fox','polar bear','snow','cold','fur']},
+  {emoji:'❄️🌨️', q:'Что это?', a:'snow', opts:['snow','fur','fox','bear','warm','hare']},
+  {emoji:'🧊🥶', q:'Жарко или холодно?', a:'cold', opts:['cold','warm','white','brown','snow','fur']},
+  {emoji:'🧥🐻‍❄️', q:'Thick fur keeps animals ___', a:'warm', opts:['warm','cold','small','fast','brown','white']}
+];
+let vqi=0;
+function stageVocab(){vqi=0;showVocab();}
+function showVocab(){
+  if(vqi>=vocabQ.length){next();return;}
+  const it=vocabQ[vqi];
+  const visual = it.art ? ART[it.art] : `<div style="font-size:52px">${it.emoji}</div>`;
+  screen.innerHTML=`<div class="stage center">
+    <span class="step-tag">ШАГ 2 · СЛОВА · ${vqi+1}/${vocabQ.length}</span>
+    <div style="min-height:120px;display:flex;align-items:center;justify-content:center">${visual}</div>
+    <p class="q">${it.q}</p>
+    <div class="opts" id="opts"></div>
+    <div id="fb"></div>
+  </div>`;
+  const box=document.getElementById('opts');
+  const opts=[...it.opts].sort(()=>Math.random()-0.5);
+  let tries=0;
+  opts.forEach(o=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=o;
+    b.onclick=()=>{
+      if(o===it.a){
+        b.classList.add('correct'); disableAll(box); addScore(); celebrate();
+        setTimeout(()=>{vqi++;showVocab();},1250);
+      }else{
+        tries++; b.classList.add('wrong'); b.disabled=true;
+        if(tries>=2){
+          disableAll(box);
+          [...box.children].forEach(c=>{if(c.textContent===it.a)c.classList.add('correct');});
+          showReview('fb', it.a, ()=>{vqi++;showVocab();});
+        }else{
+          toast(false,'Ещё попытка 🤔');
+        }
+      }
+    };
+    box.appendChild(b);
+  });
+}
+function disableAll(box){[...box.children].forEach(c=>c.disabled=true);}
+function showReview(boxId, answer, onClose){
+  const fb=document.getElementById(boxId);
+  fb.innerHTML=`<div class="review">Правильный ответ: <b>${answer}</b>
+    <button class="x" title="Закрыть">✕</button></div>`;
+  fb.querySelector('.x').onclick=onClose;
+}
+
+/* ========================================================= 3. TYPE THE WORD */
+const typeQ=[
+  {ru:'снег', a:['snow','the snow']},
+  {ru:'холодный', a:['cold']},
+  {ru:'мех', a:['fur','the fur']},
+  {ru:'белый', a:['white']},
+  {ru:'тёплый', a:['warm']}
+];
+let tqi=0;
+function stageType(){tqi=0;showType();}
+function showType(){
+  if(tqi>=typeQ.length){next();return;}
+  const it=typeQ[tqi];
+  screen.innerHTML=`<div class="stage center">
+    <span class="step-tag">ШАГ 3 · НАПЕЧАТАЙ · ${tqi+1}/${typeQ.length}</span>
+    <p class="sub">Напечатай слово по-английски:</p>
+    <p class="q" style="font-size:30px;color:#0b6ea3">${it.ru} <button class="word" style="background:#eaf4f9;box-shadow:0 3px 0 #cfe4ee;font-size:15px;padding:6px 10px" onclick="say('${it.a[0]}')">🔊</button></p>
+    <div class="typebox">
+      <input class="txt" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="...">
+      <button class="btn go" id="chk">Проверить</button>
+    </div>
+    <p class="hint">2 попытки · регистр и точки не важны</p>
+    <div id="fb"></div>
+  </div>`;
+  const inp=document.getElementById('inp'), chk=document.getElementById('chk');
+  inp.focus();
+  let tries=0;
+  function submit(){
+    if(matchAny(inp.value,it.a)){
+      chk.disabled=true; inp.disabled=true; inp.style.borderColor='var(--green)';
+      addScore(); celebrate(); setTimeout(()=>{tqi++;showType();},1250);
+    }else{
+      tries++; inp.style.borderColor='var(--red)';
+      if(tries>=2){
+        chk.disabled=true; inp.disabled=true;
+        showReview('fb', it.a[0], ()=>{tqi++;showType();});
+      }else{ toast(false,'Ещё попытка 🤔'); inp.select(); }
+    }
+  }
+  chk.onclick=submit;
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+}
+function say(w){try{const u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+
+/* ========================================================= 4. READING TEXT */
+function stageReading(){
+  screen.innerHTML=`<div class="stage">
+    <span class="step-tag">ШАГ 4 · ЧИТАЙ 📖</span>
+    <h2>Snow Animals <button class="word" style="background:#eaf4f9;box-shadow:0 3px 0 #cfe4ee;font-size:15px;padding:6px 10px" onclick="sayText()">🔊 Слушать</button></h2>
+    <div class="reading">
+      <p class="para">The Arctic is a very <b>cold</b> and <b>snowy</b> place. Arctic animals don't have winter clothes. Some arctic animals have <b>thick fur</b>. Their fur keeps them <b>warm</b>. It hides them in the snow.</p>
+      <p class="para">The <b>polar bear</b>, <b>arctic fox</b>, and <b>arctic hare</b> are arctic animals. Polar bears are <b>big</b> and <b>strong</b>. The arctic fox and the arctic hare are <b>small</b> and <b>fast</b>. They have <b>white</b> fur in the winter and <b>brown</b> fur in the summer.</p>
+    </div>
+    <details class="fold"><summary>🐻‍❄️ Подсказка: что такое Арктика?</summary>
+      <div class="body">The Arctic is a very cold and snowy place. Animals there have thick fur to keep warm.</div></details>
+    <details class="fold"><summary>🦊 Подсказка: какие там животные?</summary>
+      <div class="body">Polar bear — big and strong. Arctic fox and arctic hare — small and fast. White fur in winter, brown fur in summer.</div></details>
+    <p class="hint" style="text-align:center;margin-top:14px">Прочитал? Идём дальше! 👇</p>
+    <div class="row"><button class="btn go" onclick="next()">Я прочитал ▶</button></div>
+  </div>`;
+}
+function sayText(){
+  say("The Arctic is a very cold and snowy place. Some arctic animals have thick fur. Their fur keeps them warm. The polar bear, arctic fox, and arctic hare are arctic animals. Polar bears are big and strong. The arctic fox and the arctic hare are small and fast.");
+}
+
+/* ========================================================= 5. FILL GAPS */
+const gapAnswers=['cold','fur','warm','strong','small'];
+function stageFillGaps(){
+  const tmpl=[
+    {pre:'The Arctic is a very ', post:' place.'},
+    {pre:'Some animals have thick ', post:'.'},
+    {pre:'Their fur keeps them ', post:'.'},
+    {pre:'Polar bears are big and ', post:'.'},
+    {pre:'The arctic fox is ', post:' and fast.'}
+  ];
+  let gaps=Array(5).fill(null);
+  const bank=[...gapAnswers,'white'].sort(()=>Math.random()-0.5);
+  screen.innerHTML=`<div class="stage">
+    <span class="step-tag">ШАГ 5 · ВСТАВЬ СЛОВА</span>
+    <p class="sub">Нажми слово внизу — оно встанет в пропуск. Нажми на пропуск, чтобы убрать.</p>
+    <div class="gaptext" id="gt"></div>
+    <div class="bank" id="bank"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost" id="reset">Сбросить</button>
+      <button class="btn go" id="check">Проверить</button>
+    </div>
+    <p class="hint" style="text-align:center">Одно слово лишнее 😉 · 2 попытки</p>
+    <div id="fb"></div>
+  </div>`;
+  const gt=document.getElementById('gt'), bankEl=document.getElementById('bank');
+  function render(){
+    gt.innerHTML='';
+    tmpl.forEach((t,i)=>{
+      gt.append(document.createTextNode(t.pre));
+      const g=document.createElement('span');
+      g.className='gap'+(gaps[i]?' filled':''); g.textContent=gaps[i]||'_____';
+      g.onclick=()=>{if(gaps[i]){gaps[i]=null;render();renderBank();}};
+      gt.append(g);
+      gt.append(document.createTextNode(t.post+' '));
+    });
+  }
+  function renderBank(){
+    bankEl.innerHTML='';
+    bank.forEach(w=>{
+      const used=gaps.includes(w);
+      const b=document.createElement('button');
+      b.className='word'+(used?' used':''); b.textContent=w;
+      b.onclick=()=>{const idx=gaps.indexOf(null); if(idx>-1){gaps[idx]=w;render();renderBank();}};
+      bankEl.appendChild(b);
+    });
+  }
+  render(); renderBank();
+  let tries=0;
+  document.getElementById('reset').onclick=()=>{gaps=Array(5).fill(null);render();renderBank();};
+  document.getElementById('check').onclick=()=>{
+    if(gaps.includes(null)){toast(false,'Заполни все пропуски');return;}
+    let ok=gaps.every((g,i)=>g===gapAnswers[i]);
+    if(ok){
+      gapAnswers.forEach(()=>addScore()); // +10 per correct gap
+      celebrate();
+      document.getElementById('check').disabled=true;
+      setTimeout(next,1300);
+    }else{
+      tries++;
+      // count & score correct gaps, lock them
+      if(tries>=2){
+        let good=0; gaps.forEach((g,i)=>{if(g===gapAnswers[i])good++;});
+        for(let k=0;k<good;k++)addScore();
+        const fb=document.getElementById('fb');
+        fb.innerHTML=`<div class="review">Правильно: <b>${gapAnswers.join(', ')}</b>
+          <button class="x">✕</button></div>`;
+        fb.querySelector('.x').onclick=next;
+        document.getElementById('check').disabled=true;
+      }else{ toast(false,'Не всё верно. Ещё раз 🤔'); }
+    }
+  };
+}
+
+/* ========================================================= 6. TRUE / FALSE */
+const tfQ=[
+  {s:'The Arctic is very hot.', a:false},
+  {s:'Some arctic animals have thick fur.', a:true},
+  {s:'The arctic fox has brown fur in the winter.', a:false},
+  {s:'Polar bears are big and strong.', a:true},
+  {s:'The arctic hare is small and fast.', a:true},
+  {s:'Arctic animals have winter clothes.', a:false},
+  {s:'Fur keeps the animals warm.', a:true}
+];
+let tfi=0;
+function stageTrueFalse(){tfi=0;showTF();}
+function showTF(){
+  if(tfi>=tfQ.length){next();return;}
+  const it=tfQ[tfi];
+  screen.innerHTML=`<div class="stage center">
+    <span class="step-tag">ШАГ 6 · ПРАВДА / ЛОЖЬ · ${tfi+1}/${tfQ.length}</span>
+    <p class="q" style="margin:18px 0 22px">${it.s}</p>
+    <div class="row">
+      <button class="opt" style="width:130px" id="tBtn">✅ True</button>
+      <button class="opt" style="width:130px" id="fBtn">❌ False</button>
+    </div>
+    <div id="fb"></div>
+  </div>`;
+  let tries=0;
+  function pick(val,btn,other){
+    if(val===it.a){
+      btn.classList.add('correct'); btn.disabled=true; other.disabled=true;
+      addScore(); celebrate(); setTimeout(()=>{tfi++;showTF();},1250);
+    }else{
+      tries++; btn.classList.add('wrong'); btn.disabled=true;
+      if(tries>=2){
+        other.classList.add('correct');
+        showReview('fb', it.a?'True ✅':'False ❌', ()=>{tfi++;showTF();});
+      }else{ toast(false,'Подумай ещё 🤔'); }
+    }
+  }
+  const t=document.getElementById('tBtn'), f=document.getElementById('fBtn');
+  t.onclick=()=>pick(true,t,f);
+  f.onclick=()=>pick(false,f,t);
+}
+
+/* ========================================================= 7. SENTENCE BUILDER */
+const sentQ=[
+  {words:['Polar','bears','are','big','and','strong'], a:'polar bears are big and strong'},
+  {words:['The','Arctic','is','a','cold','place'], a:'the arctic is a cold place'},
+  {words:['Their','fur','keeps','them','warm'], a:'their fur keeps them warm'},
+  {words:['The','arctic','fox','is','small','and','fast'], a:'the arctic fox is small and fast'}
+];
+let sqi=0;
+function stageSentence(){sqi=0;showSent();}
+function showSent(){
+  if(sqi>=sentQ.length){next();return;}
+  const it=sentQ[sqi];
+  const shuffled=[...it.words].map((w,i)=>({w,i})).sort(()=>Math.random()-0.5);
+  let chosen=[];
+  screen.innerHTML=`<div class="stage">
+    <span class="step-tag">ШАГ 7 · СОБЕРИ · ${sqi+1}/${sentQ.length}</span>
+    <p class="sub">Нажимай слова по порядку, чтобы получить предложение.</p>
+    <div class="build" id="build"></div>
+    <div class="pool" id="pool"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost" id="reset">Сбросить</button>
+      <button class="btn go" id="check">Проверить</button>
+    </div>
+    <p class="hint" style="text-align:center">2 попытки</p>
+    <div id="fb"></div>
+  </div>`;
+  const build=document.getElementById('build'), pool=document.getElementById('pool');
+  function render(){
+    build.innerHTML=''; 
+    chosen.forEach((c,ci)=>{
+      const t=document.createElement('button'); t.className='tile'; t.textContent=c.w;
+      t.onclick=()=>{chosen.splice(ci,1);render();};
+      build.appendChild(t);
+    });
+    [...pool.children].forEach((el,i)=>{
+      el.classList.toggle('used', chosen.some(c=>c.key===el.dataset.key));
+    });
+  }
+  shuffled.forEach((s,i)=>{
+    const key=s.i+'_'+i;
+    const b=document.createElement('button'); b.className='tile'; b.textContent=s.w; b.dataset.key=key;
+    b.onclick=()=>{ if(chosen.some(c=>c.key===key))return; chosen.push({w:s.w,key}); render(); };
+    pool.appendChild(b);
+  });
+  render();
+  let tries=0;
+  document.getElementById('reset').onclick=()=>{chosen=[];render();};
+  document.getElementById('check').onclick=()=>{
+    if(chosen.length<it.words.length){toast(false,'Используй все слова');return;}
+    const made=norm(chosen.map(c=>c.w).join(' '));
+    if(made===it.a){
+      addScore(); celebrate(); document.getElementById('check').disabled=true;
+      setTimeout(()=>{sqi++;showSent();},1300);
+    }else{
+      tries++;
+      if(tries>=2){
+        const fb=document.getElementById('fb');
+        const correct=it.words.join(' ')+'.';
+        fb.innerHTML=`<div class="review">Правильно: <b>${correct}</b><button class="x">✕</button></div>`;
+        fb.querySelector('.x').onclick=()=>{sqi++;showSent();};
+        document.getElementById('check').disabled=true;
+      }else{ toast(false,'Не тот порядок 🤔'); }
+    }
+  };
+}
+
+/* ========================================================= 8. BOSS: METEL */
+const bossPool=[
+  {q:'снег', a:'snow', opts:['snow','fur','cold','warm']},
+  {q:'мех', a:'fur', opts:['fur','snow','fox','bear']},
+  {q:'Who is big and strong?', a:'polar bear', opts:['polar bear','arctic hare','arctic fox','snow']},
+  {q:'The arctic fox has ___ fur in winter.', a:'white', opts:['white','brown','black','red']},
+  {q:'Is the Arctic hot or cold?', a:'cold', opts:['cold','hot','warm','dry']},
+  {q:'тёплый', a:'warm', opts:['warm','cold','small','fast']},
+  {q:'Who is small and fast?', a:'arctic hare', opts:['arctic hare','polar bear','snow','fur']},
+  {q:'белый', a:'white', opts:['white','brown','black','blue']}
+];
+const BOSS_MAX=5;
+function stageBoss(){
+  let hp=BOSS_MAX;
+  let order=[...bossPool].sort(()=>Math.random()-0.5);
+  let pi=0;
+  screen.innerHTML=`<div class="stage boss-stage">
+    <span class="step-tag">БОСС · МЕТЕЛЬ ❄️</span>
+    <h2>Победи Метель!</h2>
+    <div class="hpbar"><div class="hpfill" id="hpfill" style="width:100%"></div></div>
+    <div class="bosswrap" id="bw">${ART.blizzard(false)}</div>
+    <p class="q" id="bq" style="margin:6px 0 14px"></p>
+    <div class="opts" id="bopts"></div>
+    <div id="fb"></div>
+  </div>`;
+  const hpfill=document.getElementById('hpfill'), bw=document.getElementById('bw'),
+        bq=document.getElementById('bq'), bopts=document.getElementById('bopts');
+  function drawHP(){hpfill.style.width=(hp/BOSS_MAX*100)+'%';}
+  function ask(){
+    if(pi>=order.length){order=[...bossPool].sort(()=>Math.random()-0.5);pi=0;}
+    const it=order[pi];
+    bq.textContent=it.q;
+    bopts.innerHTML='';
+    document.getElementById('fb').innerHTML='';
+    const opts=[...it.opts].sort(()=>Math.random()-0.5);
+    let tries=0;
+    opts.forEach(o=>{
+      const b=document.createElement('button'); b.className='opt'; b.textContent=o;
+      b.onclick=()=>{
+        if(o===it.a){
+          b.classList.add('correct'); disableAll(bopts);
+          addScore(); celebrate();
+          hp=Math.max(0,hp-1); drawHP();
+          bw.classList.remove('shake'); void bw.offsetWidth; bw.classList.add('shake');
+          pi++;
+          if(hp<=0){ setTimeout(win,900); }
+          else setTimeout(ask,1150);
+        }else{
+          tries++; b.classList.add('wrong'); b.disabled=true;
+          if(tries>=2){
+            disableAll(bopts);
+            [...bopts.children].forEach(c=>{if(c.textContent===it.a)c.classList.add('correct');});
+            hp=Math.min(BOSS_MAX,hp+1); drawHP();
+            bw.classList.remove('heal'); void bw.offsetWidth; bw.classList.add('heal');
+            bw.innerHTML=ART.blizzard(false);
+            const fb=document.getElementById('fb');
+            fb.innerHTML=`<div class="review">Метель вылечилась! 😈 Ответ: <b>${it.a}</b><button class="x">✕</button></div>`;
+            fb.querySelector('.x').onclick=()=>{pi++;ask();};
+          }else{ toast(false,'Мимо! Ещё раз 🤔'); }
+        }
+      };
+      bopts.appendChild(b);
+    });
+  }
+  function win(){
+    bw.innerHTML=ART.blizzard(true);
+    bq.textContent='Метель подружилась с тобой! ☀️';
+    bopts.innerHTML='';
+    document.getElementById('fb').innerHTML=`<div class="row" style="margin-top:8px"><button class="btn go" onclick="next()">Финиш ▶</button></div>`;
+  }
+  drawHP(); ask();
+}
+
+/* ========================================================= 9. END */
+function endScreen(){
+  const pct=Math.min(100,Math.round(score/MAX_SCORE*100));
+  let stars = pct>=90?3 : pct>=70?2 : 1;
+  let msg = stars===3?'Отлично! Ты знаешь снежных животных! 🏆'
+           : stars===2?'Здорово! Молодец! 👏'
+           : 'Хорошо! Попробуй ещё раз и собери больше звёзд! 💪';
+  const starStr='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  screen.innerHTML=`<div class="stage hero">
+    <span class="step-tag">ФИНИШ ☀️</span>
+    <div>${ART.kid}</div>
+    <div class="stars">${starStr}</div>
+    <div class="big-score">${score} / ${MAX_SCORE}</div>
+    <p class="sub" style="margin-top:8px">${msg}</p>
+    <div class="row"><button class="btn go" onclick="restart()">Играть снова 🔄</button></div>
+  </div>`;
+}
+function restart(){
+  score=0;correctCount=0;stageIndex=0;
+  document.getElementById('scoreN').textContent='0';
+  updateWarmth(); stages[0](); window.scrollTo(0,0);
+}
+
+/* ========================================================= SNOW */
+(function snow(){
+  const c=document.getElementById('snowflakes');
+  for(let i=0;i<14;i++){
+    const f=document.createElement('div'); f.className='flake';
+    f.textContent='❄';
+    f.style.left=Math.random()*100+'%';
+    f.style.fontSize=(8+Math.random()*14)+'px';
+    f.style.animationDuration=(7+Math.random()*8)+'s';
+    f.style.animationDelay=(-Math.random()*10)+'s';
+    c.appendChild(f);
+  }
+})();
+
+/* ========================================================= START */
+updateWarmth();
+intro();
+</script>
+</body>
+</html>
